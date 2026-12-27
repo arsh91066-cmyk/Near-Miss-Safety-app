@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Download, Monitor, Share, Smartphone, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Download, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useBackHandler } from '../utils/backNavigation';
 import { useLang } from '../utils/i18n';
@@ -11,59 +12,24 @@ export function PWAInstallButton() {
 
   useBackHandler(showGuide, () => setShowGuide(false));
 
-  if (isInstalled) return null;
-
-  if (isInstallable) {
-    return (
-      <div className="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-900">{t.pwaTitle}</p>
-          <p className="text-xs text-slate-600">{t.pwaDesc}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            install().catch(() => {});
-          }}
-          className="h-10 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 shadow-[0_10px_24px_-12px_rgba(13,148,136,0.65)] transition-all"
-        >
-          <Download className="w-3.5 h-3.5" aria-hidden="true" />
-          {t.pwaInstallBtn}
-        </button>
-      </div>
-    );
-  }
+  // APK (Android WebView) ke andar Install button ki zarurat nahi.
+  if (isInstalled || /; wv\)/i.test(navigator.userAgent)) return null;
 
   return (
     <>
-      <div className="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-900">{t.pwaTitle}</p>
-          <p className="text-xs text-slate-600">
-            {isIOS
-              ? t.pwaIOSDesc
-              : isAndroid
-                ? t.pwaAndroidDesc
-                : t.pwaDesktopDesc}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowGuide(true)}
-          className="h-10 px-4 rounded-xl bg-white/75 hover:bg-white border border-white/90 shadow-xs text-slate-900 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-        >
-          {isIOS ? (
-            <Share className="w-3.5 h-3.5 text-teal-700" aria-hidden="true" />
-          ) : isAndroid ? (
-            <Smartphone className="w-3.5 h-3.5 text-teal-700" aria-hidden="true" />
-          ) : (
-            <Monitor className="w-3.5 h-3.5 text-teal-700" aria-hidden="true" />
-          )}
-          {t.pwaHowBtn}
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => {
+          if (isInstallable) install().catch(() => {});
+          else setShowGuide(true);
+        }}
+        className="ml-auto h-8 px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+      >
+        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+        {t.pwaInstallBtn}
+      </button>
 
-      {showGuide && (
+      {showGuide && createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -133,7 +99,8 @@ export function PWAInstallButton() {
               {t.pwaGotIt}
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

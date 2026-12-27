@@ -35,7 +35,7 @@ export function SplashScreen({ onContinue }: SplashScreenProps) {
       data-testid="splash-screen"
       onClick={finish}
       onContextMenu={(e) => e.preventDefault()}
-      className="splash-brand-surface min-h-screen text-slate-900 flex flex-col justify-between items-center px-6 py-10 cursor-pointer select-none"
+      className="splash-brand-surface fixed inset-0 z-[90] overflow-hidden touch-none text-slate-900 flex flex-col justify-between items-center px-6 py-10 cursor-pointer select-none"
     >
       <div className="h-6" aria-hidden="true" />
 

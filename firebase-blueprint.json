@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "DeviceProfile": {
+      "title": "DeviceProfile",
+      "description": "Verified employee device record keyed by a 64-char SHA-256 device key.",
+      "type": "object",
+      "properties": {
+        "deviceKey": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "fingerprintHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "label": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceKey", "fingerprintHash", "label", "createdAt", "lastSeenAt"]
+    },
+    "IncidentReport": {
+      "title": "IncidentReport",
+      "description": "Workplace near-miss incident report scoped to a verified employee device.",
+      "type": "object",
+      "properties": {
+        "deviceKey": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "deviceLabel": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "referenceId": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^INC-[0-9]{6}$" },
+        "empName": { "type": "string", "maxLength": 80 },
+        "empId": { "type": "string", "maxLength": 32, "pattern": "^([a-zA-Z0-9\\-_/]+)?$" },
+        "department": { "type": "string", "maxLength": 80 },
+        "mobileNo": { "type": "string", "maxLength": 18, "pattern": "^([0-9+\\-\\s()]{7,18})?$" },
+        "location": { "type": "string", "maxLength": 120 },
+        "machineName": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["Submitted", "Working", "Under Review", "Resolved"] },
+        "hasMedia": { "type": "boolean" },
+        "mediaKind": { "type": "string", "enum": ["none", "image", "video"] },
+        "mediaName": { "type": "string", "maxLength": 120 },
+        "originalBytes": { "type": "number" },
+        "compressedBytes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "deviceKey", "deviceLabel", "referenceId",
+        "status", "hasMedia", "mediaKind", "mediaName",
+        "originalBytes", "compressedBytes", "createdAt", "updatedAt"
+      ]
+    },
+    "IncidentMedia": {
+      "title": "IncidentMedia",
+      "description": "Compressed image or video (poster frame + optional compressed playable clip) stored under the 1MB Firestore document limit.",
+      "type": "object",
+      "properties": {
+        "deviceKey": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "dataUrl": { "type": "string", "minLength": 24, "maxLength": 420000 },
+        "videoDataUrl": { "type": "string", "minLength": 20, "maxLength": 480000 },
+        "durationSec": { "type": "number" },
+        "mimeType": { "type": "string", "enum": ["image/webp", "image/jpeg"] },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceKey", "dataUrl", "mimeType", "width", "height", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Admin-published company-wide safety announcement visible to all employees.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "authorLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "pinned": { "type": "boolean" },
+        "hasMedia": { "type": "boolean" },
+        "mediaKind": { "type": "string", "enum": ["none", "image", "video"] },
+        "mediaName": { "type": "string", "maxLength": 120 },
+        "originalBytes": { "type": "number" },
+        "compressedBytes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "message", "authorLabel", "pinned",
+        "hasMedia", "mediaKind", "mediaName",
+        "originalBytes", "compressedBytes", "createdAt"
+      ]
+    },
+    "AnnouncementMedia": {
+      "title": "AnnouncementMedia",
+      "description": "Compressed image or video attached to an announcement under the 1MB Firestore limit.",
+      "type": "object",
+      "properties": {
+        "dataUrl": { "type": "string", "minLength": 24, "maxLength": 420000 },
+        "videoDataUrl": { "type": "string", "minLength": 20, "maxLength": 480000 },
+        "durationSec": { "type": "number" },
+        "mimeType": { "type": "string", "enum": ["image/webp", "image/jpeg"] },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dataUrl", "mimeType", "width", "height", "createdAt"]
+    },
+    "AdminPinEntry": {
+      "title": "AdminPinEntry",
+      "description": "Hashed admin username + 6-digit PIN lookup record keyed by SHA-256 credential hash (no plaintext secrets).",
+      "type": "object",
+      "properties": {
+        "active": { "type": "boolean" },
+        "usernameHint": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["active", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role registry managed outside client SDKs.",
+      "type": "object",
+      "properties": { "role": { "type": "string", "enum": ["admin"] } },
+      "required": ["role"]
+    },
+    "AdminProfileSettings": {
+      "title": "AdminProfileSettings",
+      "description": "Admin-only profile settings storing optional contact email and current hashed PIN key for safe rotation.",
+      "type": "object",
+      "properties": {
+        "contactEmail": { "type": "string", "maxLength": 120 },
+        "currentPinKey": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Read-only admin membership records."
+    },
+    "/adminPins/{pinId}": {
+      "schema": { "$ref": "#/entities/AdminPinEntry" },
+      "description": "Non-enumerable SHA-256 hashed admin PIN credentials plus 'status' metadata doc."
+    },
+    "/adminSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminProfileSettings" },
+      "description": "Admin-only profile settings document ('profile') for contact email and PIN rotation."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Company-wide announcements posted by admin and readable by all employees."
+    },
+    "/announcements/{announcementId}/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/AnnouncementMedia" },
+      "description": "Compressed image or video media for an announcement."
+    },
+    "/devices/{deviceKey}": {
+      "schema": { "$ref": "#/entities/DeviceProfile" },
+      "description": "Registered device metadata keyed by SHA-256 verification key."
+    },
+    "/devices/{deviceKey}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/IncidentReport" },
+      "description": "Employee incident reports strictly partitioned under their verified device key."
+    },
+    "/devices/{deviceKey}/reports/{reportId}/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/IncidentMedia" },
+      "description": "Compressed primary media evidence linked atomically to a device-scoped report."
+    }
+  }
+}

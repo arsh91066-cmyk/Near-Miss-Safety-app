@@ -1,0 +1,6 @@
+{
+  "name": "SafeDesk",
+  "description": "Employee incident reporting app with compressed media uploads, confirmation receipts, and real-time report history.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -537,6 +537,8 @@ export default function App() {
             <Logo className="h-10 w-10 sm:h-11 sm:w-11" padded />
           </a>
 
+          <PWAInstallButton />
+
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
             <button
               type="button"
@@ -588,7 +590,6 @@ export default function App() {
       </header>
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
-        <PWAInstallButton />
 
         {banner && (
           <div

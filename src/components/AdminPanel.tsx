@@ -555,8 +555,8 @@ export function AdminPanel({
         setPinUnlocked(true);
         setPinVerifiedNeedGoogle(false);
       }
-    } catch {
-      setErrorMsg(t.signInFailed);
+    } catch (err) {
+      setErrorMsg(`${t.signInFailed} (${(err as { code?: string })?.code || 'unknown'})`);
     }
   }
 

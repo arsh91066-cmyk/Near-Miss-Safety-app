@@ -710,7 +710,7 @@ export default function App() {
       </nav>
 
       {AdminPanel && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<div className="fixed inset-0 z-[100] bg-white flex items-center justify-center text-sm text-slate-500">Loading…</div>}>
           <AdminPanel
             open={adminOpen}
             onClose={() => {}}

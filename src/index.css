@@ -189,9 +189,9 @@
   }
 }
 
-/* Mobile: keyboard khula ho (typing) to neeche wala menu chhupa do */
+/* Mobile: keyboard khula ho to neeche wala menu chhupa do (class main.tsx lagata hai) */
 @media (max-width: 767px) {
-  body:has(textarea:focus, input:focus:not([type='file'], [type='checkbox'], [type='radio'], [type='button'])) nav.fixed {
+  body.kb-open nav.fixed {
     display: none;
   }
 }

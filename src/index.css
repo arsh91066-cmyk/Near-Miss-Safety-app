@@ -195,3 +195,10 @@
     display: none;
   }
 }
+
+/* Mobile browser me keyboard ke paas khali jagah dikhe to safed patti na lage */
+@media (max-width: 767px) {
+  html {
+    background-color: #e6f6f4;
+  }
+}

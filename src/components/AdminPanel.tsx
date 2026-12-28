@@ -124,7 +124,22 @@ export function AdminPanel({
   const [pinStatusReady, setPinStatusReady] = useState(false);
   const [pinConfigured, setPinConfigured] = useState(false);
   const [pinHint, setPinHint] = useState('');
-  const [pinUnlocked, setPinUnlocked] = useState(false);
+  // Refresh par PIN dobara na maange: tab band karne tak yaad rakho.
+  const [pinUnlocked, setPinUnlocked] = useState(() => {
+    try {
+      return sessionStorage.getItem('nm-admin-unlocked') === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      if (pinUnlocked) sessionStorage.setItem('nm-admin-unlocked', '1');
+      else sessionStorage.removeItem('nm-admin-unlocked');
+    } catch {
+      // storage band ho to PIN dobara maang lega
+    }
+  }, [pinUnlocked]);
   const [pinVerifiedNeedGoogle, setPinVerifiedNeedGoogle] = useState(false);
   const [authTab, setAuthTab] = useState<'pin' | 'google'>('pin');
   const [loginUsername, setLoginUsername] = useState('');

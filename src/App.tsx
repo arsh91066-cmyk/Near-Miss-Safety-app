@@ -38,7 +38,7 @@ import {
   triggerDeviceVibration,
   unlockAnnouncementAudio,
 } from './utils/announcementAlerts';
-import { registerCurrentDevice, verifyDevice } from './utils/device';
+import { verifyDevice } from './utils/device';
 import { initBackNavigation, subscribeExitHint, useBackHandler } from './utils/backNavigation';
 import { useLang } from './utils/i18n';
 import {
@@ -300,7 +300,7 @@ export default function App() {
   }, []);
 
   const syncPendingReports = useCallback(async () => {
-    if (!device || device.status !== 'verified' || syncingRef.current) return;
+    if (!device || syncingRef.current) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
 
     const queued = await listPendingReports(device.deviceKey);
@@ -355,7 +355,7 @@ export default function App() {
   }, [device, refreshPending, t]);
 
   useEffect(() => {
-    if (!device || device.status !== 'verified') {
+    if (!device) {
       setReports([]);
       setLoadingReports(false);
       return;
@@ -424,10 +424,6 @@ export default function App() {
     };
   }, [device, refreshPending, syncPendingReports]);
 
-  async function handleReverifyDevice() {
-    const fresh = await registerCurrentDevice();
-    setDevice(fresh);
-  }
 
   async function handleRemovePending(localId: string) {
     await removePendingReport(localId);
@@ -631,7 +627,6 @@ export default function App() {
             pendingReports={pendingReports}
             syncingPending={syncingPending}
             loading={loadingReports}
-            onReverifyDevice={handleReverifyDevice}
             onSyncPending={syncPendingReports}
             onRemovePending={handleRemovePending}
           />

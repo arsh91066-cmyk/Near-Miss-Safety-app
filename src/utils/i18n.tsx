@@ -82,9 +82,6 @@ interface Translations {
   os: string;
   screen: string;
   timezone: string;
-  mismatchTitle: string;
-  mismatchDesc: string;
-  verifyDeviceBtn: string;
   loadingHistory: string;
   emptyHistoryTitle: string;
   emptyFilteredTitle: string;
@@ -344,9 +341,6 @@ const EN: Translations = {
   os: 'OS',
   screen: 'Screen',
   timezone: 'Timezone',
-  mismatchTitle: 'Device verification mismatch',
-  mismatchDesc: 'Hardware or browser traits changed from the stored device key, so history is locked for safety.',
-  verifyDeviceBtn: 'Verify this device',
   loadingHistory: 'Loading history…',
   emptyHistoryTitle: 'No reports from this device yet',
   emptyFilteredTitle: 'No matching reports',
@@ -623,9 +617,6 @@ const HI: Translations = {
   os: 'ओएस',
   screen: 'स्क्रीन',
   timezone: 'समय क्षेत्र',
-  mismatchTitle: 'डिवाइस सत्यापन मेल नहीं खाया',
-  mismatchDesc: 'डिवाइस जानकारी बदल गई है, इसलिए सुरक्षा के लिए इतिहास लॉक है।',
-  verifyDeviceBtn: 'इस डिवाइस को सत्यापित करें',
   loadingHistory: 'इतिहास लोड हो रहा है…',
   emptyHistoryTitle: 'इस डिवाइस से अभी कोई रिपोर्ट नहीं है',
   emptyFilteredTitle: 'कोई रिपोर्ट मेल नहीं खाई',

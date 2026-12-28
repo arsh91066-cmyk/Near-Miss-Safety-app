@@ -145,7 +145,6 @@ export async function verifyDevice(): Promise<DeviceInfo> {
       os: info.os,
       screen: info.screen,
       timezone: traits.timezone,
-      status: 'verified',
     };
   }
 
@@ -161,15 +160,5 @@ export async function verifyDevice(): Promise<DeviceInfo> {
     os: info.os,
     screen: info.screen,
     timezone: traits.timezone,
-    status: 'verified',
   };
-}
-
-export async function registerCurrentDevice(): Promise<DeviceInfo> {
-  try {
-    globalThis.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-  return verifyDevice();
 }

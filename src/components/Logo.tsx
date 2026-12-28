@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export const LOGO_SRC = '/assets/aistudio/oswal_logo_small_8830d457.png';
+export const LOGO_SRC = '/logo.png';
 
 interface LogoProps {
   className?: string;

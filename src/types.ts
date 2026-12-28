@@ -11,7 +11,6 @@ export interface DeviceInfo {
   os: string;
   screen: string;
   timezone: string;
-  status: 'verified' | 'mismatch';
 }
 
 export interface IncidentReport {

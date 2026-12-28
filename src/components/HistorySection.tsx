@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import {
-  AlertTriangle,
   CheckCircle2,
   Clock,
   Eye,
@@ -36,7 +35,6 @@ interface HistorySectionProps {
   pendingReports: PendingOfflineReport[];
   syncingPending: boolean;
   loading: boolean;
-  onReverifyDevice: () => void;
   onSyncPending: () => void;
   onRemovePending: (localId: string) => void;
 }
@@ -84,7 +82,6 @@ export function HistorySection({
   pendingReports,
   syncingPending,
   loading,
-  onReverifyDevice,
   onSyncPending,
   onRemovePending,
 }: HistorySectionProps) {
@@ -100,7 +97,7 @@ export function HistorySection({
     setPreviewData(null);
   });
 
-  const isVerified = device?.status === 'verified';
+  const isVerified = Boolean(device);
   const filtered = useMemo(
     () => filterReports(reports, statusFilter, search),
     [reports, statusFilter, search]
@@ -285,23 +282,6 @@ export function HistorySection({
           <div className="p-8 flex items-center justify-center gap-2 text-sm text-slate-500">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             {t.loadingAllReports}
-          </div>
-        ) : device.status === 'mismatch' ? (
-          <div className="p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium text-slate-900">{t.mismatchTitle}</p>
-                <p className="mt-0.5 text-xs text-slate-500">{t.mismatchDesc}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onReverifyDevice}
-              className="px-5 py-2.5 min-h-[44px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium cursor-pointer whitespace-nowrap shrink-0"
-            >
-              {t.verifyDeviceBtn}
-            </button>
           </div>
         ) : loading ? (
           <div className="p-10 flex items-center justify-center gap-2 text-sm text-slate-500">

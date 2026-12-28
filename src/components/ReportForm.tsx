@@ -179,7 +179,7 @@ export function ReportForm({
       return;
     }
 
-    if (!device || device.status !== 'verified') {
+    if (!device) {
       setSubmitError(t.verifyBeforeSubmit);
       return;
     }
@@ -338,7 +338,7 @@ export function ReportForm({
           </h1>
           <p className="mt-1 text-sm text-slate-600">{t.formSubtitle}</p>
         </div>
-        {device?.status === 'verified' && counts && (
+        {device && counts && (
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 tabular-nums shrink-0">
             <span>
               <strong className="font-semibold text-slate-900">{counts.total}</strong> {t.statTotal}
@@ -678,7 +678,7 @@ export function ReportForm({
       <div className="bento-tile rounded-3xl px-5 py-4 flex sm:justify-end">
         <button
           type="submit"
-          disabled={submitting || compressing || !device || device.status !== 'verified'}
+          disabled={submitting || compressing || !device}
           className="h-12 w-full sm:w-auto px-8 rounded-2xl bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-600 hover:to-amber-600 active:scale-[0.99] shadow-[0_12px_28px_-10px_rgba(234,88,12,0.55)] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap"
         >
           {submitting ? (

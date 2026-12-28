@@ -407,6 +407,7 @@ export function AdminPanel({
     })();
   }, [isAdmin, expiredAnnouncements]);
 
+  const pullStart = useRef<{ x: number; y: number } | null>(null);
   const loadAllReports = useCallback(async () => {
     if (!isAdmin) return;
     setLoading(true);
@@ -1348,7 +1349,27 @@ export function AdminPanel({
               );
             })()}
 
-            <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-8">
+            <main
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-8"
+              onTouchStart={(e) => {
+                const t0 = e.touches[0];
+                pullStart.current =
+                  e.currentTarget.scrollTop <= 0 ? { x: t0.clientX, y: t0.clientY } : null;
+              }}
+              onTouchEnd={(e) => {
+                const start = pullStart.current;
+                pullStart.current = null;
+                if (!start || loading || e.currentTarget.scrollTop > 0) return;
+                const dy = e.changedTouches[0].clientY - start.y;
+                const dx = Math.abs(e.changedTouches[0].clientX - start.x);
+                if (dy > 90 && dy > dx * 2) loadAllReports();
+              }}
+            >
+              {loading && (
+                <p role="status" className="mb-3 text-center text-xs text-slate-500">
+                  Refreshing…
+                </p>
+              )}
               <div className="max-w-[1400px] w-full mx-auto space-y-5">
             {adminSection === 'settings' ? (
               <AdminSettingsTab
@@ -1666,6 +1687,11 @@ export function AdminPanel({
               </>
             )}
               </div>
+              <footer className="max-w-[1400px] w-full mx-auto mt-6 border-t border-slate-300/45 pt-4 pb-1 text-center">
+                <p className="text-[11px] sm:text-xs font-medium tracking-[0.06em] text-slate-500">
+                  Designed and Developed by SURAJ GUPTA
+                </p>
+              </footer>
             </main>
           </div>
         </div>

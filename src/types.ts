@@ -76,6 +76,7 @@ export interface PendingOfflineReport {
   location: string;
   machineName: string;
   description: string;
+  userEmail?: string;
   media: CompressedMedia | null;
   queuedAt: number;
   syncState: 'pending' | 'syncing' | 'failed';

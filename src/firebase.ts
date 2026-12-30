@@ -9,7 +9,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { doc, getDoc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-config.json';
 import { OperationType } from './types';
 
@@ -27,11 +27,27 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const ADMIN_EMAIL = 'arsh91066@gmail.com';
 
+// Settings se add kiye gaye admins (adminEmails collection)
+const extraAdmins = new Set<string>();
+
+export async function loadAdminRole(user: User | null): Promise<void> {
+  const email = user?.email?.toLowerCase();
+  if (!email || email === ADMIN_EMAIL.toLowerCase()) return;
+  try {
+    const snap = await getDoc(doc(db, 'adminEmails', email));
+    if (snap.exists()) extraAdmins.add(email);
+    else extraAdmins.delete(email);
+  } catch {
+    extraAdmins.delete(email);
+  }
+}
+
 export function isAuthorizedAdmin(user: User | null | undefined): boolean {
   return Boolean(
     user?.emailVerified &&
       user.email &&
-      user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+      (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase() ||
+        extraAdmins.has(user.email.toLowerCase()))
   );
 }
 

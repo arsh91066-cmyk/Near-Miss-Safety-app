@@ -28,8 +28,18 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.email == 'arsh91066@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/adminEmails/$(request.auth.token.email))
       );
+    }
+
+    function isMainAdmin() {
+      return isSignedIn() && request.auth.token.email == 'arsh91066@gmail.com';
+    }
+
+    match /adminEmails/{email} {
+      allow get: if isSignedIn() && (email == request.auth.token.email || isMainAdmin());
+      allow list, create, update, delete: if isMainAdmin();
     }
 
     function isValidDevice(data) {
@@ -52,7 +62,7 @@ service cloud.firestore {
           'deviceKey', 'deviceLabel', 'referenceId', 'empName', 'empId',
           'department', 'mobileNo', 'location', 'machineName',
           'description', 'status', 'hasMedia', 'mediaKind', 'mediaName',
-          'originalBytes', 'compressedBytes', 'createdAt', 'updatedAt'
+          'originalBytes', 'compressedBytes', 'createdAt', 'updatedAt', 'userEmail'
         ])
         && isValidDeviceKey(data.deviceKey)
         && data.deviceLabel is string && data.deviceLabel.size() >= 2 && data.deviceLabel.size() <= 100
@@ -64,6 +74,7 @@ service cloud.firestore {
         && (!data.keys().hasAny(['location']) || (data.location is string && data.location.size() <= 120))
         && (!data.keys().hasAny(['machineName']) || (data.machineName is string && data.machineName.size() <= 100))
         && (!data.keys().hasAny(['description']) || (data.description is string && data.description.size() <= 1500))
+        && (!data.keys().hasAny(['userEmail']) || (data.userEmail is string && data.userEmail.size() <= 120))
         && data.status in ['Submitted', 'Working', 'Under Review', 'Resolved']
         && data.hasMedia is bool
         && data.mediaKind in ['none', 'image', 'video']

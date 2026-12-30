@@ -39,6 +39,7 @@ import {
   db,
   handleFirestoreError,
   isAuthorizedAdmin,
+  loadAdminRole,
   signInAdmin,
   signOutAdmin,
 } from '../firebase';
@@ -72,6 +73,7 @@ import {
 import { AdminAnnouncementsTab } from './AdminAnnouncementsTab';
 import { AdminSettingsTab } from './AdminSettingsTab';
 import { Logo } from './Logo';
+import { adminEmailCall } from '../utils/emailNotify';
 
 interface AdminPanelProps {
   open: boolean;
@@ -187,14 +189,16 @@ export function AdminPanel({
 
   useEffect(() => {
     let active = true;
-    const unsub = onAuthStateChanged(auth, (next) => {
+    const unsub = onAuthStateChanged(auth, async (next) => {
+      await loadAdminRole(next);
       if (!active) return;
       setUser(next);
       setAuthReady(true);
     });
     authPersistenceReady.then(() => {
       if (!active) return;
-      return auth.authStateReady().then(() => {
+      return auth.authStateReady().then(async () => {
+        await loadAdminRole(auth.currentUser);
         if (!active) return;
         setUser(auth.currentUser);
         setAuthReady(true);
@@ -533,6 +537,7 @@ export function AdminPanel({
       await authPersistenceReady;
       await auth.authStateReady();
       const liveUser = auth.currentUser ?? user;
+      await loadAdminRole(liveUser);
       const liveIsAdmin = isAuthorizedAdmin(liveUser);
 
       const pinKey = await deriveAdminPinKey(cleanUser, cleanPin);
@@ -566,6 +571,7 @@ export function AdminPanel({
     setErrorMsg('');
     try {
       const cred = await signInAdmin();
+      await loadAdminRole(cred.user);
       if (isAuthorizedAdmin(cred.user)) {
         setUser(cred.user);
         setPinUnlocked(true);
@@ -636,6 +642,14 @@ export function AdminPanel({
     [reports]
   );
 
+  const [draftStatus, setDraftStatus] = useState<Record<string, ReportStatus>>({});
+
+  function sendResolvedMail(path: string) {
+    adminEmailCall({ action: 'resolved', path }).catch((e) =>
+      setErrorMsg(`Status save ho gaya, par email nahi gaya: ${e.message}`)
+    );
+  }
+
   async function handleStatusChange(report: IncidentReport, nextStatus: ReportStatus) {
     if (nextStatus === report.status) return;
     setBusyId(report.id);
@@ -649,6 +663,7 @@ export function AdminPanel({
       setReports((prev) =>
         prev.map((r) => (r.id === report.id ? { ...r, status: nextStatus, updatedAt: new Date() } : r))
       );
+      if (nextStatus === 'Resolved') sendResolvedMail(path);
     } catch (err) {
       if (err instanceof Error && err.message.includes('permission')) {
         handleFirestoreError(err, OperationType.UPDATE, path, report.deviceKey);
@@ -697,6 +712,7 @@ export function AdminPanel({
         updatedAt: serverTimestamp(),
       };
       await updateDoc(doc(db, 'devices', editing.deviceKey, 'reports', editing.id), updates);
+      if (updates.status === 'Resolved' && editing.status !== 'Resolved') sendResolvedMail(path);
       setReports((prev) =>
         prev.map((r) =>
           r.id === editing.id
@@ -1638,9 +1654,9 @@ export function AdminPanel({
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               <select
                                 aria-label={`Status for ${r.referenceId}`}
-                                value={r.status}
+                                value={draftStatus[r.id] ?? r.status}
                                 disabled={isBusy}
-                                onChange={(e) => handleStatusChange(r, e.target.value as ReportStatus)}
+                                onChange={(e) => setDraftStatus((p) => ({ ...p, [r.id]: e.target.value as ReportStatus }))}
                                 className="h-9 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
                               >
                                 {STATUS_OPTIONS.map((st) => (
@@ -1649,6 +1665,13 @@ export function AdminPanel({
                                   </option>
                                 ))}
                               </select>
+                              {draftStatus[r.id] && draftStatus[r.id] !== r.status && (
+                                <button type="button" disabled={isBusy}
+                                  onClick={() => handleStatusChange(r, draftStatus[r.id])}
+                                  className="ml-2 h-9 px-3 rounded-lg bg-slate-900 text-white text-xs font-medium cursor-pointer">
+                                  Submit
+                                </button>
+                              )}
                             </td>
 
                             <td className="py-3.5 px-4 whitespace-nowrap text-right">

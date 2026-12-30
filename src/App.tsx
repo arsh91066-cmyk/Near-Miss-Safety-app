@@ -332,6 +332,7 @@ export default function App() {
             location: item.location,
             machineName: item.machineName,
             description: item.description,
+            userEmail: item.userEmail,
             media: item.media,
           });
           await removePendingReport(item.localId);

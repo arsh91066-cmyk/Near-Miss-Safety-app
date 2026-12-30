@@ -63,6 +63,7 @@ export function ReportForm({
   const { t } = useLang();
   const [empName, setEmpName] = useState('');
   const [empId, setEmpId] = useState('');
+  const [userEmail, setUserEmail] = useState('');
   const [department, setDepartment] = useState('');
   const [mobileNo, setMobileNo] = useState('');
   const [location, setLocation] = useState('');
@@ -104,6 +105,7 @@ export function ReportForm({
     setLocation('');
     setMachineName('');
     setDescription('');
+    setUserEmail('');
     setMedia(null);
     setErrors({});
   }
@@ -139,6 +141,7 @@ export function ReportForm({
       location: location.trim(),
       machineName: machineName.trim(),
       description: description.trim(),
+      userEmail: userEmail.trim(),
       media,
       queuedAt: Date.now(),
       syncState: 'pending',
@@ -184,6 +187,11 @@ export function ReportForm({
       return;
     }
 
+    if (userEmail.trim() && !/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(userEmail.trim())) {
+      setSubmitError('Email sahi nahi hai / Invalid email');
+      return;
+    }
+
     setSubmitting(true);
     const referenceId = generateReferenceId();
     const mediaSummary = media
@@ -210,6 +218,7 @@ export function ReportForm({
         location,
         machineName,
         description,
+        userEmail,
         media,
       });
 
@@ -607,6 +616,13 @@ export function ReportForm({
                     <p className="mt-1 text-xs text-red-700">{localizedError('empId')}</p>
                   )}
                 </div>
+              </div>
+
+              <div className="bento-row px-5 py-3">
+                <label htmlFor="userEmail" className="block text-[11px] font-medium text-slate-600">Email (optional)</label>
+                <input id="userEmail" type="email" maxLength={120} value={userEmail}
+                  onChange={(e) => setUserEmail(e.target.value)} placeholder="name@example.com"
+                  className="bento-input w-full mt-0.5 text-sm font-medium" />
               </div>
 
               <div className="bento-row px-5 py-3 flex items-center gap-3">

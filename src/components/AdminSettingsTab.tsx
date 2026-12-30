@@ -10,6 +10,8 @@ import {
   validateAdminPinSetup,
 } from '../utils/adminPin';
 import { useLang } from '../utils/i18n';
+import { EmailSettings } from './EmailSettings';
+import { AdminList } from './AdminList';
 
 interface AdminSettingsTabProps {
   adminEmail: string;
@@ -366,6 +368,8 @@ export function AdminSettingsTab({
           </div>
         </div>
       </div>
+      <EmailSettings />
+      <AdminList />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { collection, doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
+import { notifyNewReport } from './emailNotify';
 import type { CompressedMedia } from '../types';
 
 export interface ReportPayload {
@@ -14,6 +15,7 @@ export interface ReportPayload {
   location: string;
   machineName: string;
   description: string;
+  userEmail?: string;
   media: CompressedMedia | null;
 }
 
@@ -53,6 +55,7 @@ export async function commitIncidentReport(payload: ReportPayload): Promise<stri
     machineName: payload.machineName.trim(),
     description: payload.description.trim(),
     status: 'Submitted',
+    ...(payload.userEmail ? { userEmail: payload.userEmail.trim() } : {}),
     hasMedia: Boolean(payload.media),
     mediaKind: payload.media ? payload.media.kind : 'none',
     mediaName: payload.media ? payload.media.name : '',
@@ -82,5 +85,6 @@ export async function commitIncidentReport(payload: ReportPayload): Promise<stri
   }
 
   await batch.commit();
+  notifyNewReport(path);
   return path;
 }

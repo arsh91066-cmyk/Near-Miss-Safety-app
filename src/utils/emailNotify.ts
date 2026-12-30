@@ -1,7 +1,7 @@
 import { auth } from '../firebase';
 
 // Apps Script deploy karne ke baad uska /exec wala URL yahan paste karein
-export const EMAIL_SCRIPT_URL = '';
+export const EMAIL_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzWplI5mf3ADIWN2PYCGdryQ_CK40giSD0RLXO0PPO7QF4PTYtqyV7tmNZHw3Ax54QZxQ/exec';
 
 export function notifyNewReport(path: string): void {
   if (!EMAIL_SCRIPT_URL) return;

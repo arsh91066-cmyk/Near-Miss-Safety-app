@@ -182,6 +182,10 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    match /adminUserPins/{email} {
+      allow get, create, update: if isAdmin() && email == request.auth.token.email;
+    }
+
     match /adminPins/{pinId} {
       allow get: if pinId == 'status' || isValidDeviceKey(pinId);
       allow list: if false;

@@ -663,7 +663,7 @@ export function AdminPanel({
       setReports((prev) =>
         prev.map((r) => (r.id === report.id ? { ...r, status: nextStatus, updatedAt: new Date() } : r))
       );
-      if (nextStatus === 'Resolved') sendResolvedMail(path);
+      sendResolvedMail(path);
     } catch (err) {
       if (err instanceof Error && err.message.includes('permission')) {
         handleFirestoreError(err, OperationType.UPDATE, path, report.deviceKey);
@@ -712,7 +712,7 @@ export function AdminPanel({
         updatedAt: serverTimestamp(),
       };
       await updateDoc(doc(db, 'devices', editing.deviceKey, 'reports', editing.id), updates);
-      if (updates.status === 'Resolved' && editing.status !== 'Resolved') sendResolvedMail(path);
+      if (updates.status && updates.status !== editing.status) sendResolvedMail(path);
       setReports((prev) =>
         prev.map((r) =>
           r.id === editing.id

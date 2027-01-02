@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { doc, getDoc, serverTimestamp, writeBatch, setDoc } from 'firebase/firestore';
 import { KeyRound, Loader2, LogOut, Mail, ShieldCheck } from 'lucide-react';
-import { db, handleFirestoreError } from '../firebase';
+import { auth, db, handleFirestoreError } from '../firebase';
 import { OperationType } from '../types';
 import {
   clearPinLockState,
@@ -11,6 +11,7 @@ import {
 } from '../utils/adminPin';
 import { useLang } from '../utils/i18n';
 import { EmailSettings } from './EmailSettings';
+import { MailSwitch } from './MailSwitch';
 import { AdminList } from './AdminList';
 
 interface AdminSettingsTabProps {
@@ -22,6 +23,8 @@ interface AdminSettingsTabProps {
 }
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+const myEmail = () => auth.currentUser?.email?.toLowerCase() ?? 'unknown';
 
 export function AdminSettingsTab({
   adminEmail,
@@ -57,15 +60,15 @@ export function AdminSettingsTab({
   useEffect(() => {
     let active = true;
     setLoadingProfile(true);
+    getDoc(doc(db, 'adminUserPins', myEmail())).then((p) => {
+      if (p.exists()) setCurrentPinKey(String(p.data().key));
+    }).catch(() => undefined);
     getDoc(doc(db, 'adminSettings', 'profile'))
       .then((snap) => {
         if (!active || !snap.exists()) return;
         const data = snap.data();
         if (typeof data.contactEmail === 'string') {
           setContactEmail(data.contactEmail);
-        }
-        if (typeof data.currentPinKey === 'string' && /^[a-f0-9]{64}$/.test(data.currentPinKey)) {
-          setCurrentPinKey(data.currentPinKey);
         }
       })
       .catch(() => {
@@ -93,14 +96,10 @@ export function AdminSettingsTab({
       const payload: {
         contactEmail: string;
         updatedAt: ReturnType<typeof serverTimestamp>;
-        currentPinKey?: string;
       } = {
         contactEmail: cleanEmail,
         updatedAt: serverTimestamp(),
       };
-      if (currentPinKey) {
-        payload.currentPinKey = currentPinKey;
-      }
       await setDoc(doc(db, 'adminSettings', 'profile'), payload);
       setEmailSaved(t.contactEmailSaved);
     } catch (err) {
@@ -138,14 +137,11 @@ export function AdminSettingsTab({
       });
       batch.set(doc(db, 'adminPins', 'status'), {
         active: true,
-        usernameHint: hint,
+        usernameHint: '',
         updatedAt: serverTimestamp(),
       });
-      batch.set(doc(db, 'adminSettings', 'profile'), {
-        contactEmail: contactEmail.trim(),
-        currentPinKey: newKey,
-        updatedAt: serverTimestamp(),
-      });
+      // har admin ka PIN uske apne email ke naam se, taaki dusre ka na mite
+      batch.set(doc(db, 'adminUserPins', myEmail()), { key: newKey });
 
       await batch.commit();
       clearPinLockState();
@@ -367,6 +363,9 @@ export function AdminSettingsTab({
             )}
           </div>
         </div>
+      </div>
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <MailSwitch email={myEmail()} label="Mujhe email notification" />
       </div>
       <EmailSettings />
       <AdminList />

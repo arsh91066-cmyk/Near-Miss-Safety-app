@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { collection, deleteDoc, doc, getDocs, setDoc } from 'firebase/firestore';
+import { MailSwitch } from './MailSwitch';
 import { ADMIN_EMAIL, auth, db } from '../firebase';
 
 // Sirf main admin ko dikhta hai
@@ -37,11 +38,12 @@ export function AdminList() {
       {list.map((a) => (
         <div key={a} className="flex items-center justify-between gap-2 text-sm">
           <span className="truncate">{a}</span>
+          <MailSwitch email={a} />
           <button type="button" onClick={() => change(a, false)} className="text-xs text-red-700">Remove</button>
         </div>
       ))}
       <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-        placeholder="Google account email" className="w-full rounded-xl border border-slate-200 p-2 text-sm" />
+        placeholder="Admin ka email" className="w-full rounded-xl border border-slate-200 p-2 text-sm" />
       <button type="button" onClick={() => change(email, true)}
         className="h-10 px-4 rounded-xl bg-slate-900 text-white text-sm font-medium">Add admin</button>
       {msg && <p className="text-xs text-slate-600">{msg}</p>}

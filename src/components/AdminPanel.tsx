@@ -73,6 +73,7 @@ import {
 import { AdminAnnouncementsTab } from './AdminAnnouncementsTab';
 import { AdminSettingsTab } from './AdminSettingsTab';
 import { Logo } from './Logo';
+import { EmailLogin } from './EmailLogin';
 import { adminEmailCall } from '../utils/emailNotify';
 
 interface AdminPanelProps {
@@ -185,7 +186,18 @@ export function AdminPanel({
   const [lightbox, setLightbox] = useState<{ report: IncidentReport; media: MediaEntry } | null>(null);
 
   const isAdmin = isAuthorizedAdmin(user);
-  const panelUnlocked = isAdmin && (pinUnlocked || !pinConfigured);
+  // myKey: null = load ho raha hai, '' = is admin ne abhi apna PIN nahi banaya
+  const [myKey, setMyKey] = useState<string | null>(null);
+  const typedKey = useRef('');
+  useEffect(() => {
+    setMyKey(null);
+    const email = user?.email?.toLowerCase();
+    if (!isAdmin || !email) return;
+    getDoc(doc(db, 'adminUserPins', email))
+      .then((s) => setMyKey(s.exists() ? String(s.data().key) : ''))
+      .catch(() => setMyKey(null));
+  }, [isAdmin, user?.email]);
+  const panelUnlocked = isAdmin && (pinUnlocked || !pinConfigured || myKey === '');
 
   useEffect(() => {
     let active = true;
@@ -371,7 +383,7 @@ export function AdminPanel({
         if (!active) return;
         const exists = snap.exists() && Boolean(snap.data()?.active);
         setPinConfigured(exists);
-        setPinHint(exists ? String(snap.data()?.usernameHint ?? '') : '');
+        setPinHint('');
         setAuthTab(exists ? 'pin' : 'google');
       })
       .catch(() => {
@@ -388,11 +400,17 @@ export function AdminPanel({
   }, [open]);
 
   useEffect(() => {
-    if (isAdmin && pinVerifiedNeedGoogle) {
+    if (isAdmin && pinVerifiedNeedGoogle && myKey !== null) {
+      if (myKey && typedKey.current !== myKey) {
+        setPinVerifiedNeedGoogle(false);
+        setPinError('Ye PIN is Google account ka nahi hai.');
+        void signOutAdmin();
+        return;
+      }
       setPinUnlocked(true);
       setPinVerifiedNeedGoogle(false);
     }
-  }, [isAdmin, pinVerifiedNeedGoogle]);
+  }, [isAdmin, pinVerifiedNeedGoogle, myKey]);
 
   // Automatically purge announcements older than 15 days (plus attached media) from Firestore.
   useEffect(() => {
@@ -542,7 +560,13 @@ export function AdminPanel({
 
       const pinKey = await deriveAdminPinKey(cleanUser, cleanPin);
       const snap = await getDoc(doc(db, 'adminPins', pinKey));
-      if (snap.exists() && snap.data()?.active === true) {
+      typedKey.current = pinKey;
+      let mine = '';
+      if (liveIsAdmin && liveUser?.email) {
+        const own = await getDoc(doc(db, 'adminUserPins', liveUser.email.toLowerCase()));
+        mine = own.exists() ? String(own.data().key) : '';
+      }
+      if (snap.exists() && snap.data()?.active === true && (!mine || mine === pinKey)) {
         clearPinLockState();
         setLoginPin('');
         if (liveIsAdmin) {
@@ -599,12 +623,15 @@ export function AdminPanel({
         usernameHint: hint,
         updatedAt: serverTimestamp(),
       });
+      const myEmail = auth.currentUser?.email?.toLowerCase();
+      if (myEmail) batch.set(doc(db, 'adminUserPins', myEmail), { key: newKey });
       batch.set(doc(db, 'adminPins', 'status'), {
         active: true,
-        usernameHint: hint,
+        usernameHint: '',
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
+      setMyKey(newKey);
       clearPinLockState();
       setPinConfigured(true);
       setPinHint(hint);
@@ -993,6 +1020,7 @@ export function AdminPanel({
                   >
                     {t.signInGoogle}
                   </button>
+                  <EmailLogin />
                   {errorMsg && <p className="text-xs text-red-700 text-center">{errorMsg}</p>}
                 </div>
               )}

@@ -1,0 +1,302 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDeviceKey(key) {
+      return key is string && key.size() == 64 && key.matches('^[a-f0-9]{64}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'arsh91066@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/adminEmails/$(request.auth.token.email))
+      );
+    }
+
+    function isMainAdmin() {
+      return isSignedIn() && request.auth.token.email == 'arsh91066@gmail.com';
+    }
+
+    match /adminEmails/{email} {
+      allow get: if isSignedIn() && (email == request.auth.token.email || isMainAdmin());
+      allow list, create, update, delete: if isMainAdmin();
+    }
+
+    function isValidDevice(data) {
+      return data.keys().hasAll(['deviceKey', 'fingerprintHash', 'label', 'createdAt', 'lastSeenAt'])
+        && data.keys().hasOnly(['deviceKey', 'fingerprintHash', 'label', 'createdAt', 'lastSeenAt'])
+        && isValidDeviceKey(data.deviceKey)
+        && isValidDeviceKey(data.fingerprintHash)
+        && data.label is string && data.label.size() >= 2 && data.label.size() <= 100
+        && data.createdAt is timestamp
+        && data.lastSeenAt is timestamp;
+    }
+
+    function hasValidBaseReport(data) {
+      return data.keys().hasAll([
+          'deviceKey', 'deviceLabel', 'referenceId',
+          'status', 'hasMedia', 'mediaKind', 'mediaName',
+          'originalBytes', 'compressedBytes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'deviceKey', 'deviceLabel', 'referenceId', 'empName', 'empId',
+          'department', 'mobileNo', 'location', 'machineName',
+          'description', 'status', 'hasMedia', 'mediaKind', 'mediaName',
+          'originalBytes', 'compressedBytes', 'createdAt', 'updatedAt', 'userEmail'
+        ])
+        && isValidDeviceKey(data.deviceKey)
+        && data.deviceLabel is string && data.deviceLabel.size() >= 2 && data.deviceLabel.size() <= 100
+        && data.referenceId is string && data.referenceId.size() == 10 && data.referenceId.matches('^INC-[0-9]{6}$')
+        && (!data.keys().hasAny(['empName']) || (data.empName is string && data.empName.size() <= 80))
+        && (!data.keys().hasAny(['empId']) || (data.empId is string && data.empId.size() <= 32 && (data.empId.size() == 0 || data.empId.matches('^[a-zA-Z0-9\\-_/]+$'))))
+        && (!data.keys().hasAny(['department']) || (data.department is string && data.department.size() <= 80))
+        && (!data.keys().hasAny(['mobileNo']) || (data.mobileNo is string && data.mobileNo.size() <= 18 && (data.mobileNo.size() == 0 || data.mobileNo.matches('^[0-9+\\-\\s()]{7,18}$'))))
+        && (!data.keys().hasAny(['location']) || (data.location is string && data.location.size() <= 120))
+        && (!data.keys().hasAny(['machineName']) || (data.machineName is string && data.machineName.size() <= 100))
+        && (!data.keys().hasAny(['description']) || (data.description is string && data.description.size() <= 1500))
+        && (!data.keys().hasAny(['userEmail']) || (data.userEmail is string && data.userEmail.size() <= 120))
+        && data.status in ['Submitted', 'Working', 'Under Review', 'Resolved']
+        && data.hasMedia is bool
+        && data.mediaKind in ['none', 'image', 'video']
+        && data.mediaName is string && data.mediaName.size() <= 120
+        && data.originalBytes is number && data.originalBytes >= 0 && data.originalBytes <= 104857600
+        && data.compressedBytes is number && data.compressedBytes >= 0 && data.compressedBytes <= 900000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNewReport(data) {
+      return hasValidBaseReport(data)
+        && data.keys().hasAll(['empName', 'empId', 'department', 'mobileNo', 'location', 'machineName', 'description'])
+        && (
+          data.empName.size() > 0 ||
+          data.empId.size() > 0 ||
+          data.department.size() > 0 ||
+          data.mobileNo.size() > 0 ||
+          data.location.size() > 0 ||
+          data.machineName.size() > 0 ||
+          data.description.size() > 0 ||
+          data.hasMedia == true
+        );
+    }
+
+    function isValidUpdatedReport(data) {
+      return hasValidBaseReport(data);
+    }
+
+    function hasValidCompressedMediaPayload(data) {
+      return data.dataUrl is string && data.dataUrl.size() >= 24 && data.dataUrl.size() <= 420000
+        && (data.dataUrl[0:23] == 'data:image/webp;base64,' || data.dataUrl[0:23] == 'data:image/jpeg;base64,')
+        && (!data.keys().hasAny(['videoDataUrl']) || (
+          data.videoDataUrl is string
+          && data.videoDataUrl.size() >= 20
+          && data.videoDataUrl.size() <= 480000
+          && (data.videoDataUrl[0:16] == 'data:video/webm;' || data.videoDataUrl[0:15] == 'data:video/mp4;')
+        ))
+        && (!data.keys().hasAny(['durationSec']) || (data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 60))
+        && data.mimeType in ['image/webp', 'image/jpeg']
+        && data.width is number && data.width > 0 && data.width <= 2048
+        && data.height is number && data.height > 0 && data.height <= 2048
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['deviceKey', 'dataUrl', 'mimeType', 'width', 'height', 'createdAt'])
+        && data.keys().hasOnly(['deviceKey', 'dataUrl', 'videoDataUrl', 'durationSec', 'mimeType', 'width', 'height', 'createdAt'])
+        && isValidDeviceKey(data.deviceKey)
+        && hasValidCompressedMediaPayload(data);
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'title', 'message', 'authorLabel', 'pinned',
+          'hasMedia', 'mediaKind', 'mediaName',
+          'originalBytes', 'compressedBytes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'message', 'authorLabel', 'pinned',
+          'hasMedia', 'mediaKind', 'mediaName',
+          'originalBytes', 'compressedBytes', 'createdAt', 'expiresAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 2000
+        && data.authorLabel is string && data.authorLabel.size() >= 2 && data.authorLabel.size() <= 60
+        && data.pinned is bool
+        && data.hasMedia is bool
+        && data.mediaKind in ['none', 'image', 'video']
+        && data.mediaName is string && data.mediaName.size() <= 120
+        && data.originalBytes is number && data.originalBytes >= 0 && data.originalBytes <= 104857600
+        && data.compressedBytes is number && data.compressedBytes >= 0 && data.compressedBytes <= 900000
+        && data.createdAt is timestamp
+        && (!data.keys().hasAny(['expiresAt']) || data.expiresAt is timestamp);
+    }
+
+    function isValidAnnouncementMedia(data) {
+      return data.keys().hasAll(['dataUrl', 'mimeType', 'width', 'height', 'createdAt'])
+        && data.keys().hasOnly(['dataUrl', 'videoDataUrl', 'durationSec', 'mimeType', 'width', 'height', 'createdAt'])
+        && hasValidCompressedMediaPayload(data);
+    }
+
+    function isValidAdminPinEntry(data) {
+      return data.keys().hasAll(['active', 'updatedAt'])
+        && data.keys().hasOnly(['active', 'usernameHint', 'updatedAt'])
+        && data.active is bool
+        && (!data.keys().hasAny(['usernameHint']) || (data.usernameHint is string && data.usernameHint.size() <= 40))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminProfile(data) {
+      return data.keys().hasAll(['updatedAt'])
+        && data.keys().hasOnly(['contactEmail', 'currentPinKey', 'updatedAt'])
+        && (!data.keys().hasAny(['contactEmail']) || (
+          data.contactEmail is string
+          && data.contactEmail.size() <= 120
+          && (data.contactEmail.size() == 0 || data.contactEmail.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'))
+        ))
+        && (!data.keys().hasAny(['currentPinKey']) || isValidDeviceKey(data.currentPinKey))
+        && data.updatedAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (adminId == request.auth.uid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    match /adminUserPins/{email} {
+      allow get, create, update: if isAdmin() && email == request.auth.token.email;
+    }
+
+    match /adminPins/{pinId} {
+      allow get: if pinId == 'status' || isValidDeviceKey(pinId);
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && (pinId == 'status' || isValidDeviceKey(pinId))
+        && isValidAdminPinEntry(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && (pinId == 'status' || isValidDeviceKey(pinId));
+    }
+
+    match /adminSettings/{settingId} {
+      allow get: if isAdmin() && settingId == 'profile';
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && settingId == 'profile'
+        && isValidAdminProfile(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow get, list: if true;
+      allow create: if isAdmin()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().createdAt == request.time
+        && (!incoming().keys().hasAny(['expiresAt']) || (
+          incoming().expiresAt >= request.time + duration.value(14, 'd')
+          && incoming().expiresAt <= request.time + duration.value(16, 'd')
+        ));
+      allow update: if isAdmin()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (!existing().keys().hasAny(['expiresAt']) || incoming().expiresAt == existing().expiresAt)
+        && (existing().keys().hasAny(['expiresAt']) || !incoming().keys().hasAny(['expiresAt']));
+      allow delete: if isAdmin() && isValidId(announcementId);
+
+      match /media/{mediaId} {
+        allow get: if isValidId(announcementId) && isValidId(mediaId);
+        allow list: if false;
+        allow create: if isAdmin()
+          && isValidId(announcementId)
+          && mediaId == 'primary'
+          && isValidAnnouncementMedia(incoming())
+          && incoming().createdAt == request.time;
+        allow update, delete: if isAdmin() && isValidId(announcementId) && mediaId == 'primary';
+      }
+    }
+
+    match /{path=**}/reports/{reportId} {
+      allow get, list: if isAdmin();
+      allow update: if isAdmin()
+        && isValidId(reportId)
+        && isValidUpdatedReport(incoming())
+        && incoming().deviceKey == existing().deviceKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'empName', 'empId', 'department', 'mobileNo', 'location', 'machineName',
+          'description', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    match /{path=**}/media/{mediaId} {
+      allow get, list, delete: if isAdmin();
+    }
+
+    match /devices/{deviceKey} {
+      allow get: if isValidDeviceKey(deviceKey);
+      allow list: if false;
+      allow create: if isValidDeviceKey(deviceKey)
+        && isValidDevice(incoming())
+        && incoming().deviceKey == deviceKey
+        && incoming().createdAt == request.time
+        && incoming().lastSeenAt == request.time;
+      allow update: if isValidDeviceKey(deviceKey)
+        && isValidDevice(incoming())
+        && incoming().deviceKey == existing().deviceKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastSeenAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastSeenAt', 'label', 'fingerprintHash']);
+      allow delete: if false;
+
+      match /reports/{reportId} {
+        allow get: if isValidDeviceKey(deviceKey) && isValidId(reportId);
+        allow list: if isValidDeviceKey(deviceKey) && resource.data.deviceKey == deviceKey;
+        allow create: if isValidDeviceKey(deviceKey)
+          && isValidId(reportId)
+          && isValidNewReport(incoming())
+          && incoming().deviceKey == deviceKey
+          && incoming().status == 'Submitted'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update, delete: if false;
+
+        match /media/{mediaId} {
+          allow get: if isValidDeviceKey(deviceKey) && isValidId(reportId) && isValidId(mediaId);
+          allow list: if false;
+          allow create: if isValidDeviceKey(deviceKey)
+            && isValidId(reportId)
+            && isValidId(mediaId)
+            && mediaId == 'primary'
+            && isValidMedia(incoming())
+            && incoming().deviceKey == deviceKey
+            && incoming().createdAt == request.time
+            && getAfter(/databases/$(database)/documents/devices/$(deviceKey)/reports/$(reportId)).data.deviceKey == deviceKey;
+          allow update, delete: if false;
+        }
+      }
+    }
+  }
+}

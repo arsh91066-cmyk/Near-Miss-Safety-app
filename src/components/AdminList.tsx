@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { collection, deleteDoc, doc, getDocs, setDoc } from 'firebase/firestore';
+import { adminEmailCall } from '../utils/emailNotify';
 import { MailSwitch } from './MailSwitch';
 import { ADMIN_EMAIL, auth, db } from '../firebase';
 
@@ -23,7 +24,10 @@ export function AdminList() {
     if (!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(id)) return setMsg('Email sahi nahi hai');
     try {
       if (add) await setDoc(doc(db, 'adminEmails', id), { added: true });
-      else await deleteDoc(doc(db, 'adminEmails', id));
+      else {
+        await deleteDoc(doc(db, 'adminEmails', id));
+        await adminEmailCall({ action: 'setPref', email: id, on: null }).catch(() => undefined);
+      }
       setEmail('');
       setMsg(add ? 'Admin add ho gaya' : 'Admin hata diya');
       await load();
